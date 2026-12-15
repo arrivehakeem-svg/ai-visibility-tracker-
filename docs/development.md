@@ -79,16 +79,31 @@ Akun itu menjadi org admin untuk `tribun`. Setiap akun yang dibuat setelahnya
 
 ## 7. Cron (produksi)
 
-Di cPanel, tambahkan cron job yang memanggil:
+Heartbeat cron saat ini adalah skrip CLI (F0-07), dijalankan cron cPanel tiap 5 menit dari folder aplikasi:
 
 ```
-https://firmgraph.com/aimonitoring/api/cron/heartbeat
+node scripts/cron-heartbeat.ts
 ```
 
-dengan header `Authorization: Bearer <CRON_SECRET>`, interval setiap 5 menit.
+Hasilnya (`logs/cron-heartbeat.json`) dibaca endpoint `GET /aimonitoring/api/health` sebagai `lastCron`. Endpoint HTTP cron terjadwal menyusul pada Fase 3 (scheduler + antrian tabel MySQL, Tech Spec §6); bila dibuat, wajib header `Authorization: Bearer <CRON_SECRET>`.
 
 ## Troubleshooting
 
 - **"Only @tribunnews.com accounts may sign up on this instance."** — pendaftaran sengaja dibatasi ke domain itu. Gunakan email `@tribunnews.com`, atau akun yang sudah dibuat admin.
 - **`pnpm build` gagal di Windows** — gunakan Git Bash atau WSL, bukan PowerShell, untuk skrip yang memanggil bash.
 - **Build standalone** — `next.config.ts` menggunakan `output: "standalone"`; hasil build ada di `.next/standalone/` dan dijalankan oleh `server.js` (untuk Passenger di cPanel).
+
+## 8. Aplikasi tracker v2 (Fase 0)
+
+Aplikasi target produksi ada di `apps/tracker` (Next.js, `basePath=/aimonitoring`, MySQL):
+
+```
+pnpm --filter @workspace/tracker dev              # http://localhost:3100/aimonitoring
+pnpm --filter @workspace/tracker check-types
+pnpm --filter @workspace/tracker test
+pnpm --filter @workspace/tracker build            # standalone + salin aset statis
+pnpm --filter @workspace/tracker db:migrate up    # migrasi MySQL (apps/tracker/db/)
+pnpm --filter @workspace/tracker db:seed          # org tribun + admin + project contoh
+```
+
+Health check: `GET /aimonitoring/api/health` (200 hanya bila DB terjangkau; tanpa `DATABASE_URL` balas 503 `unconfigured`). Deploy cPanel: `docs/deployment-cpanel.md`. Catatan skema dan risiko MariaDB yang belum terverifikasi: `apps/tracker/db/README.md`.

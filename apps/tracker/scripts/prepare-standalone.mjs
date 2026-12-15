@@ -1,31 +1,48 @@
 /**
  * Next's standalone output does not include `.next/static` or `public` by
- * design. Copy them beside the generated server so `node server.js` (the cPanel
- * startup file) serves CSS/JS/images without an extra manual step.
+ * design. Copy them beside the generated server so the cPanel startup file
+ * (apps/tracker/server.js after flattening on upload) serves CSS/JS/images.
+ *
+ * In a pnpm workspace Next traces from the repo root, so server.js lands at
+ * `.next/standalone/apps/<pkg>/server.js`, not the standalone root. Locate it
+ * instead of assuming a fixed path (previous version failed exactly there).
  */
-import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const appDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const standaloneDir = join(appDir, ".next", "standalone");
 
-if (!existsSync(join(standaloneDir, "server.js"))) {
-	console.error("Missing .next/standalone/server.js; run `next build` first.");
-	process.exit(1);
+function findServer(dir, depth = 0) {
+	if (depth > 4 || !existsSync(dir)) return null;
+	for (const entry of readdirSync(dir, { withFileTypes: true })) {
+		if (entry.isFile() && entry.name === "server.js") return join(dir, entry.name);
+		if (entry.isDirectory() && entry.name !== "node_modules") {
+			const hit = findServer(join(dir, entry.name), depth + 1);
+			if (hit) return hit;
+		}
+	}
+	return null;
 }
 
-const staticSrc = join(appDir, ".next", "static");
-const staticDest = join(standaloneDir, ".next", "static");
+const serverFile = findServer(standaloneDir);
+if (!serverFile) {
+	console.error("Missing standalone server.js; run `next build` first.");
+	process.exit(1);
+}
+const serverDir = dirname(serverFile);
+
+const staticDest = join(serverDir, ".next", "static");
 rmSync(staticDest, { recursive: true, force: true });
 mkdirSync(dirname(staticDest), { recursive: true });
-cpSync(staticSrc, staticDest, { recursive: true });
+cpSync(join(appDir, ".next", "static"), staticDest, { recursive: true });
 
 const publicSrc = join(appDir, "public");
-const publicDest = join(standaloneDir, "public");
 if (existsSync(publicSrc)) {
+	const publicDest = join(serverDir, "public");
 	rmSync(publicDest, { recursive: true, force: true });
 	cpSync(publicSrc, publicDest, { recursive: true });
 }
 
-console.log("Standalone bundle ready: .next/standalone (entry: server.js)");
+console.log(`Standalone bundle ready: ${serverFile} (static copied beside it)`);

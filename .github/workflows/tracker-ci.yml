@@ -1,0 +1,39 @@
+# F0-06 (v2 cPanel): CI khusus app tracker — tanpa Docker/Postgres/Redis.
+# Deploy produksi TIDAK otomatis: manual via FTP/cPanel sesuai
+# docs/deployment-cpanel.md (job deploy sengaja tidak dibuat sampai
+# kredensial staging tersedia di GitHub Secrets).
+name: Tracker CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/tracker/**"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/tracker-ci.yml"
+  pull_request:
+    paths:
+      - "apps/tracker/**"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/tracker-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tracker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @workspace/tracker
+      - run: pnpm --filter @workspace/tracker check-types
+      - run: pnpm --filter @workspace/tracker test
+      - run: pnpm --filter @workspace/tracker build
