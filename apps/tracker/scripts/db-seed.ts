@@ -3,6 +3,12 @@
  * Idempoten: dijalankan ulang tidak menggandakan data.
  * Wajib env: DATABASE_URL, ADMIN_EMAIL, ADMIN_PASSWORD (min. 12 karakter).
  * Opsional: ADMIN_NAME (default "Admin").
+ * Rotasi password admin lama: set ROTATE_ADMIN_PASSWORD=true — hanya dengan
+ * flag eksplisit itu password_hash user yang sudah ada diganti dari
+ * ADMIN_PASSWORD. Tanpa flag, password user lama TIDAK disentuh (seed ulang
+ * dengan env lama tidak boleh diam-diam mengembalikan password produksi ke
+ * nilai dummy). Ketik password baru langsung di terminal/cPanel oleh user
+ * berwenang; jangan pernah lewat chat/laporan.
  */
 import bcrypt from "bcryptjs";
 import mysql from "mysql2/promise";
@@ -35,9 +41,12 @@ try {
 			[adminId, orgId, ADMIN_EMAIL, ADMIN_NAME ?? "Admin", hash],
 		);
 		console.log("user admin dibuat:", ADMIN_EMAIL);
+	} else if (process.env.ROTATE_ADMIN_PASSWORD === "true") {
+		await conn.query("UPDATE users SET role = 'admin', status = 'active', password_hash = ? WHERE id = ?", [hash, adminId]);
+		console.log("user admin sudah ada: peran dipastikan admin dan password dirotasi dari ADMIN_PASSWORD:", ADMIN_EMAIL);
 	} else {
 		await conn.query("UPDATE users SET role = 'admin', status = 'active' WHERE id = ?", [adminId]);
-		console.log("user admin sudah ada, peran dipastikan admin:", ADMIN_EMAIL);
+		console.log("user admin sudah ada, peran dipastikan admin (password tidak diubah):", ADMIN_EMAIL);
 	}
 
 	const [projRows] = await conn.query("SELECT id FROM projects WHERE organization_id = ? AND slug = 'contoh'", [orgId]);

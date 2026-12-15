@@ -5,12 +5,13 @@ URL produksi: `https://firmgraph.com/aimonitoring` (sub-path pada domain utama, 
 ## Struktur di hosting
 
 ```
-public_html/                 <- situs root firmgraph.com (JANGAN disentuh)
-└── aimonitoring/            <- aplikasi tracker
+~/aimonitoring/             <- root aplikasi Node (di LUAR public_html, terverifikasi di hosting)
     ├── server.js            <- startup file aplikasi Node (Passenger)
-    ├── .next/standalone/    <- hasil build produksi
+    ├── scripts/             <- cron-heartbeat.ts ikut ter-deploy (postbuild menyalinnya)
+    ├── logs/                <- dibuat cron: logs/cron-heartbeat.json dibaca /api/health
     └── .env                 <- di luar webroot bila layout hosting mengizinkan;
                                 bila tidak, chmod 600 dan pastikan tidak terlayani statis
+public_html/                 <- situs root firmgraph.com (JANGAN disentuh)
 ```
 
 - Aplikasi Node di cPanel: buat aplikasi lewat **cPanel → Setup Node.js App**, application root = `aimonitoring`, startup file = `server.js`.
@@ -20,7 +21,7 @@ public_html/                 <- situs root firmgraph.com (JANGAN disentuh)
 ## Deploy manual (FTP / File Manager cPanel)
 
 1. Lokal: `pnpm --filter @workspace/tracker build`
-2. Salin isi `.next/standalone/` (setelah postbuild memasukkan `.next/static` dan `public`) ke `public_html/aimonitoring/` di hosting, termasuk `server.js` di root folder aplikasi.
+2. Salin isi `.next/standalone/` (setelah postbuild memasukkan `.next/static`, `public`, dan `scripts`) ke root aplikasi `~/aimonitoring/` di hosting (bukan `public_html/`), termasuk `server.js` di root folder aplikasi.
 3. Pastikan `.env` produksi terisi (`DATABASE_URL` MySQL hosting, `APP_URL`/`AUTH_URL` = `https://firmgraph.com/aimonitoring`, `CRON_SECRET`, `ELMO_ENCRYPTION_KEY`) dan tidak ikut ter-upload dari contoh lokal.
 4. Sekali saja per rilis skema: `pnpm db:migrate up` lalu `pnpm db:migrate status` (dari folder aplikasi di hosting bila Node CLI tersedia;alternatifnya impor SQL lewat phpMyAdmin sesuai `apps/tracker/db/README.md`).
 5. Restart aplikasi di cPanel → Setup Node.js App.
@@ -29,11 +30,22 @@ public_html/                 <- situs root firmgraph.com (JANGAN disentuh)
 ## Cron (cPanel → Cron Jobs, interval minimum 5 menit)
 
 ```bash
-# Heartbeat: bukti cron hidup, dibaca /api/health sebagai lastCron
-cd ~/public_html/aimonitoring && node scripts/cron-heartbeat.ts
+# Heartbeat: bukti cron hidup, dibaca /api/health sebagai lastCron.
+# Node 24 menjalankan .ts langsung (type stripping); skrip ini hanya memakai API Node bawaan.
+cd /home/<user-hosting>/aimonitoring && node scripts/cron-heartbeat.ts
 
 # Scheduler/proses batch menyusul di Fase 3 (antrian tabel MySQL, Tech Spec §6)
 ```
+
+Verifikasi: `GET /aimonitoring/api/health` harus menunjukkan `lastCron` terisi waktu beberapa menit terakhir (sebelum cron pertama jalan nilainya `null`, itu jujur, bukan sehat).
+
+## Rotasi password admin seed (wajib sebelum data produksi)
+
+Password dummy hasil seed F0-04 **tidak** berubah hanya dengan menjalankan seed ulang. Rotasi harus eksplisit dan password baru hanya diketik oleh user berwenang langsung di cPanel/terminal, tidak lewat chat:
+
+1. Di cPanel → Cron Jobs buat cron sekali jalan (`*/5` lalu hapus setelah sukses) dengan perintah satu baris: `cd /home/<user-hosting>/aimonitoring && ROTATE_ADMIN_PASSWORD=true ADMIN_EMAIL='<email-admin>' ADMIN_PASSWORD='<password-baru-min-12>' DATABASE_URL='<dari env aplikasi>' node scripts/db-seed.ts` — semua nilai diketik di UI cPanel, tidak disalin ke chat/laporan.
+2. `db-seed.ts` di produksi butuh paket `bcryptjs`, `mysql2`, `ulid` di root aplikasi; bila belum ada, pasang dulu lewat cPanel → Setup Node.js App → NPM Install (atau `npm install --no-save bcryptjs@3 mysql2@3 ulid@3` dalam perintah yang sama).
+3. Hapus cron rotasi itu segera setelah log/output sukses, lalu verifikasi login admin Fase 1 dengan password baru berhasil dan password dummy ditolak.
 
 ## Implikasi sub-path yang sudah diketahui
 

@@ -38,6 +38,12 @@ rmSync(staticDest, { recursive: true, force: true });
 mkdirSync(dirname(staticDest), { recursive: true });
 cpSync(join(appDir, ".next", "static"), staticDest, { recursive: true });
 
+// Cron heartbeat (F0-07) runs on the host with plain `node`, outside Next:
+// ship scripts/ beside the server or cPanel cron has nothing to execute.
+const scriptsDest = join(serverDir, "scripts");
+rmSync(scriptsDest, { recursive: true, force: true });
+cpSync(join(appDir, "scripts"), scriptsDest, { recursive: true });
+
 const publicSrc = join(appDir, "public");
 if (existsSync(publicSrc)) {
 	const publicDest = join(serverDir, "public");

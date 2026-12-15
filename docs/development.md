@@ -51,7 +51,7 @@ pnpm --filter @workspace/tracker db:seed
 ```
 
 `db:seed` idempoten — hanya membuat akun jika database belum punya user, aman
-dijalankan ulang.
+dijalankan ulang. Password user yang sudah ada hanya diganti bila `ROTATE_ADMIN_PASSWORD=true` diset eksplisit (rotasi wajib sebelum produksi; ketik password baru langsung di terminal/cPanel, jangan lewat chat). Lihat `docs/deployment-cpanel.md`.
 
 ## 5. Start the app
 
