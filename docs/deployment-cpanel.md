@@ -32,7 +32,11 @@ public_html/                 <- situs root firmgraph.com (JANGAN disentuh)
 ```bash
 # Heartbeat: bukti cron hidup, dibaca /api/health sebagai lastCron.
 # Node 24 menjalankan .ts langsung (type stripping); skrip ini hanya memakai API Node bawaan.
-cd /home/<user-hosting>/aimonitoring && node scripts/cron-heartbeat.ts
+cd /home/<user-hosting>/aimonitoring && mkdir -p logs && /home/<user-hosting>/nodevenv/<app>/24/bin/node scripts/cron-heartbeat.ts >> logs/cron-heartbeat.log 2>&1
+# PENTING (terverifikasi di produksi): `node` polos TIDAK dikenal cron cPanel
+# (error "node: command not found" di logs/cron-heartbeat.log) — wajib path
+# lengkap biner Node app dari nodevenv, dan root aplikasi /home/<user>/aimonitoring
+# (BUKAN ~/public_html/aimonitoring).
 
 # Scheduler/proses batch menyusul di Fase 3 (antrian tabel MySQL, Tech Spec §6)
 ```
@@ -43,7 +47,7 @@ Verifikasi: `GET /aimonitoring/api/health` harus menunjukkan `lastCron` terisi w
 
 Password dummy hasil seed F0-04 **tidak** berubah hanya dengan menjalankan seed ulang. Rotasi harus eksplisit dan password baru hanya diketik oleh user berwenang langsung di cPanel/terminal, tidak lewat chat:
 
-1. Di cPanel → Cron Jobs buat cron sekali jalan (`*/5` lalu hapus setelah sukses) dengan perintah satu baris: `cd /home/<user-hosting>/aimonitoring && ROTATE_ADMIN_PASSWORD=true ADMIN_EMAIL='<email-admin>' ADMIN_PASSWORD='<password-baru-min-12>' DATABASE_URL='<dari env aplikasi>' node scripts/db-seed.ts` — semua nilai diketik di UI cPanel, tidak disalin ke chat/laporan.
+1. Di cPanel → Cron Jobs buat cron sekali jalan (`*/5` lalu hapus setelah sukses) dengan perintah satu baris: `cd /home/<user-hosting>/aimonitoring && ROTATE_ADMIN_PASSWORD=true ADMIN_EMAIL='<email-admin>' ADMIN_PASSWORD='<password-baru-min-12>' DATABASE_URL='<dari env aplikasi>' /home/<user-hosting>/nodevenv/<app>/24/bin/node scripts/db-seed.ts` (path nodevenv lengkap, sama seperti cron heartbeat) — semua nilai diketik di UI cPanel, tidak disalin ke chat/laporan.
 2. `db-seed.ts` di produksi butuh paket `bcryptjs`, `mysql2`, `ulid` di root aplikasi; bila belum ada, pasang dulu lewat cPanel → Setup Node.js App → NPM Install (atau `npm install --no-save bcryptjs@3 mysql2@3 ulid@3` dalam perintah yang sama).
 3. Hapus cron rotasi itu segera setelah log/output sukses, lalu verifikasi login admin Fase 1 dengan password baru berhasil dan password dummy ditolak.
 
