@@ -19,7 +19,7 @@
 	"dependencies": {
 		"bcryptjs": "^3.0.2",
 		"mysql2": "3.14.3",
-		"next": "15.5.29",
+		"next": "16.5.1",
 		"react": "catalog:",
 		"react-dom": "catalog:",
 		"ulid": "^3.0.2",
