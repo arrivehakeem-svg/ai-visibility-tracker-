@@ -7,44 +7,7 @@ import { entryRouteForVisitor } from "@/lib/entry-route";
 import { m } from "@/paraglide/messages";
 
 export const Route = createFileRoute("/")({
-	validateSearch: (search: Record<string, unknown>) => ({
-		redirect: typeof search.redirect === "string" ? search.redirect : undefined,
-		...attributionParams(search),
-	}),
-	beforeLoad: async ({ context, search }) => {
-		const session = await getSession();
-
-		if (session) {
-			throw redirect({ to: "/app" });
-		}
-
-		const entryRoute = entryRouteForVisitor(context.clientConfig);
-		if (entryRoute) {
-			throw redirect({
-				to: entryRoute,
-				search: {
-					...(search.redirect ? { returnTo: search.redirect } : {}),
-					...attributionParams(search),
-				},
-			});
-		}
-
-		return { session };
+	beforeLoad: async () => {
+		throw redirect({ to: "/auth/login" });
 	},
-	component: HomePage,
 });
-
-function HomePage() {
-	const { redirect: redirectParam } = Route.useSearch();
-
-	const loginUrl = "/auth/login";
-	const signInUrl = redirectParam ? `${loginUrl}?returnTo=${encodeURIComponent(redirectParam)}` : loginUrl;
-
-	return (
-		<FullPageCard className="">
-			<a href={signInUrl} className={buttonVariants({})}>
-				{m.sign_in()}
-			</a>
-		</FullPageCard>
-	);
-}

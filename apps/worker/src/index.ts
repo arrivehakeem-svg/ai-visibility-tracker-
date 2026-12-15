@@ -86,14 +86,6 @@ async function main() {
 		retryBackoff: true,
 		expireInSeconds: 60 * 30, // 30 minute timeout
 	});
-	if (process.env.DEPLOYMENT_MODE === "whitelabel") {
-		await boss.createQueue("sync-auth0-memberships", {
-			retryLimit: 3,
-			retryDelay: 60,
-			retryBackoff: true,
-			expireInSeconds: 60 * 10,
-		});
-	}
 	await boss.createQueue(REFRESH_ROLLUPS_QUEUE, {
 		retryLimit: 2,
 		retryDelay: 30,
@@ -123,11 +115,6 @@ async function main() {
 
 	await boss.schedule("schedule-maintenance", MAINTENANCE_CRON, { source: "scheduled" }, { tz: "UTC" });
 	console.log("Scheduled maintenance job (every 5 minutes)");
-
-	if (process.env.DEPLOYMENT_MODE === "whitelabel") {
-		await boss.schedule("sync-auth0-memberships", "*/15 * * * *", { source: "scheduled" }, { tz: "UTC" });
-		console.log("Scheduled Auth0 membership sync (every 15 minutes)");
-	}
 
 	// Before any handler runs, so the stale pass never mistakes a brand that
 	// predates stamping for one whose whole history needs replaying.

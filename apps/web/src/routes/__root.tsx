@@ -44,7 +44,7 @@ interface RouterContext {
 
 // Inside Elmo Cloud only the signup funnel counts as a page view for ads: the
 // rest of the app's URLs name customers' organizations and brands.
-const CLOUD_AD_PAGE_VIEW_PATHS = new Set(["/auth/register", "/choose-plan"]);
+const CLOUD_AD_PAGE_VIEW_PATHS = new Set(["/auth/register"]);
 
 const OG_LOCALES: Record<Locale, string> = { en: "en_US" };
 

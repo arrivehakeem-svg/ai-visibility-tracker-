@@ -7,31 +7,45 @@
  * This is the single source of truth for the server-side auth object.
  * All server functions, middleware, and route handlers import from here.
  */
-import { getCloudAuthOptions } from "@workspace/deployment/auth-hooks/cloud";
-import { getWhitelabelAuthOptions } from "@workspace/deployment/auth-hooks/whitelabel";
 import { type CreateAuthOptions, createAuth } from "@workspace/lib/auth/server";
-import { countUsers, provisionLocalOrg } from "@workspace/lib/db/provisioning";
+import { countUsers, joinLocalOrg, localOrgExists, provisionLocalOrg } from "@workspace/lib/db/provisioning";
+
+/** Only Tribun Google/email accounts may sign up; everyone else is rejected
+ *  at account creation, regardless of path (Google OAuth or credentials). */
+const ALLOWED_EMAIL_DOMAIN = "@tribunnews.com";
+
+function googleSocialProvider(): CreateAuthOptions["socialProviders"] {
+	const clientId = process.env.GOOGLE_CLIENT_ID;
+	const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+	if (!clientId || !clientSecret) return undefined;
+	return { google: { clientId, clientSecret } };
+}
 
 /**
- * Local mode hooks: enforce "exactly one user, with an admin org created
- * atomically on signup". The `before` hook rejects any signup once a user
- * exists; the `after` hook creates the organization and membership.
- *
- * Also applies to direct POST /api/auth/sign-up/email calls — the hooks
- * fire regardless of whether signup is triggered from our UI or a curl.
+ * Local mode hooks: this instance belongs to one organization (`tribun`), open
+ * only to @tribunnews.com accounts. The `before` hook enforces the domain
+ * restriction on every signup path (Google OAuth or credentials — the hooks
+ * fire the same for a direct POST /api/auth/sign-up/email call as for our
+ * UI). The `after` hook makes the first such user the org's admin and every
+ * later one a regular member of the same org.
  */
 function getLocalAuthOptions(): CreateAuthOptions {
 	return {
+		socialProviders: googleSocialProvider(),
 		databaseHooks: {
 			user: {
 				create: {
-					before: async () => {
-						if ((await countUsers()) > 0) {
-							throw new Error("This instance is already bootstrapped. Sign in with the existing account instead.");
+					before: async (user) => {
+						if (!user.email.toLowerCase().endsWith(ALLOWED_EMAIL_DOMAIN)) {
+							throw new Error(`Only ${ALLOWED_EMAIL_DOMAIN} accounts may sign up on this instance.`);
 						}
 					},
 					after: async (user) => {
-						await provisionLocalOrg({ userId: user.id });
+						if (await localOrgExists()) {
+							await joinLocalOrg({ userId: user.id });
+						} else {
+							await provisionLocalOrg({ userId: user.id });
+						}
 					},
 				},
 			},
@@ -39,26 +53,7 @@ function getLocalAuthOptions(): CreateAuthOptions {
 	};
 }
 
-function getDeploymentAuthOptions(): CreateAuthOptions | undefined {
-	switch (process.env.DEPLOYMENT_MODE) {
-		case "whitelabel":
-			return getWhitelabelAuthOptions();
-		case "demo":
-			// Demo deployments authenticate only the provisioned demo user.
-			return { disableSignUp: true };
-		case "cloud": {
-			// Full cloud auth stack (email verification, Google OAuth, Resend
-			// transactional email, team invitations, disposable-domain blocking,
-			// invite-only allowlist, and umbrella-org provisioning). The cloud
-			// package owns the entire hook chain — this case is a single call.
-			return getCloudAuthOptions();
-		}
-		default:
-			return getLocalAuthOptions();
-	}
-}
-
-export const auth = createAuth(getDeploymentAuthOptions());
+export const auth = createAuth(getLocalAuthOptions());
 
 // The runtime's unhandled-rejection log drops the error's `cause`.
 auth.$context.catch((error: unknown) => {

@@ -83,10 +83,6 @@ export const Route = createFileRoute("/_authed/app/org/$org/brand/$brand")({
 		]);
 		if (!result) throw notFound();
 
-		if (needsPlan(result.trackingState)) {
-			throw redirect({ to: "/choose-plan", search: { org: result.organizationId } });
-		}
-
 		return result;
 	},
 	head: ({ match, loaderData }) => {

@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { isOrgAdminRole } from "@workspace/config/roles";
 import { getDeployment } from "@workspace/deployment";
-import { syncAuth0UserById } from "@workspace/deployment/auth-hooks/whitelabel";
 import { isValidSlug, MAX_SLUG_LENGTH } from "@workspace/lib/app-urls";
 import { db } from "@workspace/lib/db/db";
 import { provisionUmbrellaOrg } from "@workspace/lib/db/provisioning";
@@ -22,16 +21,9 @@ export const listOrganizationsFn = createServerFn({ method: "GET" }).handler(asy
 	return { signedIn: true, organizations: await summarizeOrganizations(await listUserOrganizations(session.user.id)) };
 });
 
+/** This single-tenant deployment has no external membership source to sync from. */
 export const syncOrganizationMembershipsFn = createServerFn({ method: "GET" }).handler(async (): Promise<boolean> => {
-	if (getDeployment().mode !== "whitelabel") return false;
-
-	const session = await requireAuthSession();
-	try {
-		await syncAuth0UserById(session.user.id);
-	} catch (error) {
-		console.error("[auth0-sync] Failed to sync user memberships; continuing with cached ones", error);
-	}
-	return true;
+	return false;
 });
 
 export const createOrganizationFn = createServerFn({ method: "POST" })

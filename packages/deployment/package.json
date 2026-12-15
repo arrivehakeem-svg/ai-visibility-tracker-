@@ -5,42 +5,18 @@
 	"license": "MIT",
 	"scripts": {
 		"check-types": "tsc --noEmit",
-		"test": "vitest run",
-		"bootstrap:stripe": "tsx scripts/bootstrap-stripe.ts",
-		"verify:stripe-lifecycle": "tsx scripts/verify-stripe-lifecycle.ts"
+		"test": "vitest run"
 	},
 	"main": "./src/index.ts",
 	"exports": {
-		".": "./src/index.ts",
-		"./client": "./src/client.ts",
-		"./optimize-button": "./src/optimize-button.tsx",
-		"./billing": "./src/billing/index.ts",
-		"./auth-hooks/cloud": "./src/auth-hooks/cloud.ts",
-		"./auth-hooks/whitelabel": "./src/auth-hooks/whitelabel.ts"
+		".": "./src/index.ts"
 	},
 	"dependencies": {
-		"@better-auth/stripe": "catalog:",
-		"@workspace/config": "workspace:*",
-		"@workspace/lib": "workspace:*",
-		"@workspace/ui": "workspace:*",
-		"better-auth": "catalog:",
-		"disposable-email-domains": "^1.0.62",
-		"drizzle-orm": "catalog:",
-		"resend": "^6.42.0",
-		"stripe": "catalog:",
-		"zod": "catalog:"
+		"@workspace/config": "workspace:*"
 	},
-	"peerDependencies": {
-		"@tabler/icons-react": "^3.0.0",
-		"auth0": "^7.3.0",
-		"react": "^19.0.0"
-	},
+	"peerDependencies": {},
 	"devDependencies": {
-		"@types/disposable-email-domains": "^1.0.6",
 		"@types/node": "catalog:",
-		"@types/pg": "catalog:",
-		"@types/react": "catalog:",
-		"pg": "catalog:",
 		"typescript": "catalog:",
 		"vitest": "catalog:"
 	}

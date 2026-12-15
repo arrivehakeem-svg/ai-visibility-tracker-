@@ -42,12 +42,10 @@
 		"commander": "^15.1.0",
 		"dataforseo-client": "catalog:",
 		"dotenv": "18.0.10",
-		"linkedom": "catalog:",
 		"marked": "^18.4.0",
 		"olostep": "catalog:",
 		"picocolors": "^1.1.1",
 		"posthog-node": "catalog:",
-		"robots-parser": "catalog:",
 		"semver": "^7.8.6",
 		"zod": "catalog:"
 	},

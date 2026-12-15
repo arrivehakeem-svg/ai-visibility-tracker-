@@ -152,12 +152,6 @@ jobs:
       - name: Format repository
         run: pnpm format
 
-      - name: Check marketing site types
-        run: pnpm --filter @workspace/www check-types
-
-      - name: Build marketing site
-        run: pnpm --filter @workspace/www build
-
       - name: Create pull request
         uses: peter-evans/create-pull-request@v8
         with:

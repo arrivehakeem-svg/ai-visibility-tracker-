@@ -18,7 +18,6 @@ export function setMockAddonDelay(ms: number) {
 
 export const getBillingStateFn = async (_args?: { data: unknown }) => undefined;
 
-export const getPaywallStateFn = async (_args?: { data?: { organizationId?: string } }) => ({ needsPlan: false });
 
 export const setPremiumAddonQuantityFn = async (args: { data: { quantity: number } }) => {
 	if (_addonDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, _addonDelayMs));

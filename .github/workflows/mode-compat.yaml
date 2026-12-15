@@ -17,7 +17,6 @@ on:
   pull_request:
     branches: [main]
     paths-ignore:
-      - "apps/www/**"
       - "packages/docs/**"
       - ".changeset/**"
       - "**/*.md"
@@ -71,7 +70,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile
 
-      - name: Boot smoke (local, demo, whitelabel)
+      - name: Boot smoke (local)
         run: pnpm -C apps/web exec tsx scripts/smoke-deployment-mode.ts
 
       - name: Apply migrations to an empty database

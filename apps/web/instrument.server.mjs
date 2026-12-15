@@ -1,5 +1,7 @@
 import * as Sentry from "@sentry/tanstackstart-react";
-import { AUTHENTICATION_REQUIRED } from "./src/lib/auth/session-errors";
+
+// Mirrors AuthenticationRequiredError's message in src/lib/auth/session-errors.ts.
+const AUTHENTICATION_REQUIRED = "Unauthorized: Authentication required";
 
 // Platform pings, health checks and the analytics proxy outnumber real requests and say nothing about the app.
 const UNTRACED_PATHS = /^\/(_vercel\/|api\/health\/?$|api\/plausible\/)/;

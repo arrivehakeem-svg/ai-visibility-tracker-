@@ -1,146 +1,58 @@
 /**
- * Mode-compatibility boot smoke test.
+ * Boot smoke test for the (single) `local` deployment mode.
  *
- * For each DEPLOYMENT_MODE — cloud included — proves the boot path resolves:
+ * Proves the boot path resolves:
  *   1. env validation     — the canonical minimal env satisfies the registry
- *   2. factory resolution — getDeployment() returns the expected mode
- *   3. auth initialization — createAuth() constructs with the mode's options
+ *   2. factory resolution — getDeployment() returns the `local` mode
+ *   3. auth initialization — createAuth() constructs with local's options
  *
  * Runs the real shared-package boot path via tsx — no build, no live DB.
  * createAuth() returns as soon as the instance is constructed, so a dummy
  * DATABASE_URL is enough for what this checks.
  *
- * Lives in apps/web because that package depends on every @workspace/* package
- * this script boots; the script itself imports only @workspace/* entrypoints
- * (never apps/web's @/ alias), so tsx resolves it with no app bundling.
- *
  * Usage (from repo root):
- *   pnpm -C apps/web exec tsx scripts/smoke-deployment-mode.ts            # all modes
- *   pnpm -C apps/web exec tsx scripts/smoke-deployment-mode.ts whitelabel # one mode
+ *   pnpm -C apps/web exec tsx scripts/smoke-deployment-mode.ts
  */
 
 import { getEnvValidationState } from "@workspace/config/env";
-import type { DeploymentMode } from "@workspace/config/types";
 import { getDeployment, resetDeploymentCache } from "@workspace/deployment";
-import type { CreateAuthOptions } from "@workspace/lib/auth/server";
 
-type SmokeMode = DeploymentMode;
+const MODE = "local" as const;
 
-const SMOKE_MODES: SmokeMode[] = ["local", "demo", "whitelabel", "cloud"];
-
-/**
- * Canonical minimal env that should satisfy each mode's startup requirements.
- *
- * Values are dummies — nothing here connects to a real service. If a PR adds a
- * new hard-required registry var without updating this map, env validation
- * below fails and the guard catches it.
- *
- * DATABASE_URL is never connected; APP_URL / VITE_APP_URL are read by
- * createAuth(); the AUTH0_* vars are read by getWhitelabelAuthOptions() and the
- * whitelabel env requirements. SCRAPE_TARGETS=chatgpt:olostep:online pulls in
- * the OLOSTEP_API_KEY provider-key requirement; OPENAI_API_KEY is the direct
- * LLM key onboarding needs.
- */
-const SHARED_ENV: Record<string, string> = {
+/** Dummies — nothing here connects to a real service. */
+const ENV: Record<string, string> = {
 	DATABASE_URL: "postgres://smoke:smoke@127.0.0.1:5432/smoke",
 	BETTER_AUTH_SECRET: "smoke-test-better-auth-secret-0000000000",
 	SCRAPE_TARGETS: "chatgpt:olostep:online",
 	OLOSTEP_API_KEY: "smoke-olostep-key",
 	OPENAI_API_KEY: "smoke-openai-key",
+	DEPLOYMENT_MODE: "local",
+	APP_URL: "http://localhost:3000",
+	ELMO_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString("base64"),
 };
 
-const MINIMAL_ENV: Record<SmokeMode, Record<string, string>> = {
-	local: {
-		...SHARED_ENV,
-		DEPLOYMENT_MODE: "local",
-		APP_URL: "http://localhost:3000",
-		ELMO_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString("base64"),
-	},
-	demo: {
-		...SHARED_ENV,
-		DEPLOYMENT_MODE: "demo",
-		APP_URL: "http://localhost:3000",
-	},
-	whitelabel: {
-		...SHARED_ENV,
-		DEPLOYMENT_MODE: "whitelabel",
-		AUTH0_DOMAIN: "smoke.auth0.com",
-		AUTH0_CLIENT_ID: "smoke-client-id",
-		AUTH0_CLIENT_SECRET: "smoke-client-secret",
-		AUTH0_MGMT_API_DOMAIN: "smoke.auth0.com",
-		VITE_APP_NAME: "Smoke App",
-		VITE_APP_ICON: "https://example.com/icon.png",
-		VITE_APP_URL: "https://smoke.example.com/",
-		VITE_OPTIMIZATION_URL_TEMPLATE: "https://parent.example.com/optimize?org_id={brandId}&prompt={prompt}",
-	},
-	cloud: {
-		...SHARED_ENV,
-		DEPLOYMENT_MODE: "cloud",
-		APP_URL: "http://localhost:3000",
-		STRIPE_SECRET_KEY: "sk_test_smoke",
-		STRIPE_WEBHOOK_SECRET: "whsec_smoke",
-		RESEND_API_KEY: "re_smoke",
-		RESEND_FROM_EMAIL: "Smoke <smoke@example.com>",
-		GOOGLE_CLIENT_ID: "smoke-google-client-id",
-		GOOGLE_CLIENT_SECRET: "smoke-google-client-secret",
-	},
-};
-
-/** Every env key this script manages, so we can clear leakage between modes. */
-const MANAGED_KEYS = [...new Set(Object.values(MINIMAL_ENV).flatMap((env) => Object.keys(env)))];
-
-/**
- * Replace the managed env vars in process.env with this mode's values.
- * createAuth(), db.ts, and getWhitelabelAuthOptions() read the global
- * process.env, so the mode's env must be live there before they run.
- */
-function applyEnv(mode: SmokeMode): Record<string, string> {
-	for (const key of MANAGED_KEYS) delete process.env[key];
-	const env = MINIMAL_ENV[mode];
-	for (const [key, value] of Object.entries(env)) process.env[key] = value;
-	return env;
+function applyEnv(): void {
+	for (const [key, value] of Object.entries(ENV)) process.env[key] = value;
 }
 
-type AuthOptionsGetter = () => CreateAuthOptions;
-
-function getAuthOptions(
-	mode: SmokeMode,
-	getWhitelabelAuthOptions: AuthOptionsGetter,
-	getCloudAuthOptions: AuthOptionsGetter,
-) {
-	switch (mode) {
-		case "demo":
-			return { disableSignUp: true };
-		case "whitelabel":
-			return getWhitelabelAuthOptions();
-		case "cloud":
-			return getCloudAuthOptions();
-		default:
-			// Mirrors apps/web's getDeploymentAuthOptions default branch. Local's
-			// real databaseHooks fire only at user-create runtime, not at init, so
-			// constructing with no options is faithful for a boot smoke.
-			return undefined;
-	}
-}
-
-function checkEnv(mode: SmokeMode, env: Record<string, string>): string[] {
-	const validation = getEnvValidationState(env);
+function checkEnv(): string[] {
+	const validation = getEnvValidationState(ENV);
 	if (!validation.isValid) {
 		return [`env invalid — missing: ${validation.missing.map((m) => m.id).join(", ")}`];
 	}
-	if (validation.mode !== mode) {
-		return [`env validated as mode "${validation.mode}", expected "${mode}"`];
+	if (validation.mode !== MODE) {
+		return [`env validated as mode "${validation.mode}", expected "${MODE}"`];
 	}
 	return [];
 }
 
-function checkDeploymentFactory(mode: SmokeMode, env: Record<string, string>): string[] {
+function checkDeploymentFactory(): string[] {
 	const failures: string[] = [];
 	try {
 		resetDeploymentCache();
-		const deployment = getDeployment({ env });
-		if (deployment.mode !== mode) {
-			failures.push(`factory resolved mode "${deployment.mode}", expected "${mode}"`);
+		const deployment = getDeployment({ env: ENV });
+		if (deployment.mode !== MODE) {
+			failures.push(`factory resolved mode "${deployment.mode}", expected "${MODE}"`);
 		}
 		if (!deployment.features || !deployment.branding) {
 			failures.push("factory returned an incomplete deployment (missing features/branding)");
@@ -151,14 +63,11 @@ function checkDeploymentFactory(mode: SmokeMode, env: Record<string, string>): s
 	return failures;
 }
 
-async function checkAuthInit(mode: SmokeMode): Promise<string[]> {
+async function checkAuthInit(): Promise<string[]> {
 	try {
 		// Imported only now so DATABASE_URL is already set when db.ts runs.
 		const { createAuth } = await import("@workspace/lib/auth/server");
-		const { getWhitelabelAuthOptions } = await import("@workspace/deployment/auth-hooks/whitelabel");
-		const { getCloudAuthOptions } = await import("@workspace/deployment/auth-hooks/cloud");
-		const options = getAuthOptions(mode, getWhitelabelAuthOptions, getCloudAuthOptions);
-		const auth = createAuth(options);
+		const auth = createAuth();
 		// Initialization rejects against the dummy DATABASE_URL; left alone that is
 		// an unhandled rejection and takes the runner down mid-sweep.
 		auth.$context.catch(() => {});
@@ -171,36 +80,18 @@ async function checkAuthInit(mode: SmokeMode): Promise<string[]> {
 	}
 }
 
-async function smokeMode(mode: SmokeMode): Promise<string[]> {
-	const env = applyEnv(mode);
-	return [...checkEnv(mode, env), ...checkDeploymentFactory(mode, env), ...(await checkAuthInit(mode))];
-}
-
 async function main(): Promise<void> {
-	const requested = process.argv[2];
-	if (requested && !SMOKE_MODES.includes(requested as SmokeMode)) {
-		console.error(`Unknown mode "${requested}". Expected one of: ${SMOKE_MODES.join(", ")}`);
-		process.exit(2);
-	}
-	const modes = requested ? [requested as SmokeMode] : SMOKE_MODES;
+	applyEnv();
+	const failures = [...checkEnv(), ...checkDeploymentFactory(), ...(await checkAuthInit())];
 
-	let failed = false;
-	for (const mode of modes) {
-		const failures = await smokeMode(mode);
-		if (failures.length === 0) {
-			console.log(`✓ ${mode}: env valid, factory resolved, auth initialized`);
-		} else {
-			failed = true;
-			console.error(`✗ ${mode}:`);
-			for (const failure of failures) console.error(`    - ${failure}`);
-		}
+	if (failures.length === 0) {
+		console.log(`✓ ${MODE}: env valid, factory resolved, auth initialized`);
+		return;
 	}
-
-	if (failed) {
-		console.error("\nMode-compatibility smoke FAILED.");
-		process.exit(1);
-	}
-	console.log(`\nMode-compatibility smoke passed for: ${modes.join(", ")}`);
+	console.error(`✗ ${MODE}:`);
+	for (const failure of failures) console.error(`    - ${failure}`);
+	console.error("\nBoot smoke FAILED.");
+	process.exit(1);
 }
 
 main().catch((error) => {

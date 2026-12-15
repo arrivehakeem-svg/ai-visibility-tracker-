@@ -12,7 +12,6 @@ on:
     paths:
       - "skills/**"
       - ".claude/skills/**"
-      - "apps/www/scripts/build-agent-skills.mjs"
       - ".github/workflows/skill-install.yaml"
   workflow_dispatch:
 

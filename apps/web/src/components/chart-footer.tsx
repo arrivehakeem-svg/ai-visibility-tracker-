@@ -1,6 +1,3 @@
-import { useRouteContext } from "@tanstack/react-router";
-import type { ClientConfig } from "@workspace/config/types";
-import { getOptimizeButtonForMode } from "@workspace/deployment/client";
 import { Button } from "@workspace/ui/components/button";
 import { CardFooter } from "@workspace/ui/components/card";
 import { Separator } from "@workspace/ui/components/separator";
@@ -77,12 +74,6 @@ export function ChartActionsFooter({
 }: ChartActionsFooterProps) {
 	const isSinglePrompt = Boolean(promptId && brandId);
 
-	const context = useRouteContext({ strict: false }) as { clientConfig?: ClientConfig };
-	const mode = context.clientConfig?.mode ?? "local";
-	const showOptimizeButton = context.clientConfig?.features.showOptimizeButton ?? false;
-	const { parentName, optimizationUrlTemplate } = context.clientConfig?.branding ?? {};
-	const OptimizeButton = getOptimizeButtonForMode(mode);
-
 	const fetchWebQuery = useCallback(
 		async (pId: string, lb: string, model?: string) => {
 			if (!brandId) throw new Error("No brand ID");
@@ -110,19 +101,6 @@ export function ChartActionsFooter({
 					<HistoryButton promptId={promptId} />
 					{onDownload && <DownloadButton onDownload={onDownload} isDownloading={isDownloading} />}
 				</div>
-				{showOptimizeButton && (
-					<OptimizeButton
-						promptName={promptName}
-						promptId={promptId}
-						brandId={brandId}
-						selectedModel={selectedModel}
-						availableModels={availableModels}
-						lookback={lookback}
-						parentName={parentName ?? ""}
-						optimizationUrlTemplate={optimizationUrlTemplate ?? ""}
-						fetchWebQuery={fetchWebQuery}
-					/>
-				)}
 			</div>
 		</ChartFooter>
 	);

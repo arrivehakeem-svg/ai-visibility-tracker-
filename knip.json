@@ -30,18 +30,21 @@
         "tw-animate-css",
         "@tailwindcss/typography",
         "@fontsource/geist-sans",
+        "@fontsource/geist-mono",
+        "@inlang/plugin-message-format",
         "@base-ui/react",
         "@takumi-rs/core"
-      ]
-    },
-    "apps/www": {
-      "entry": [
-        "scripts/**"
       ],
-      "ignoreDependencies": [
-        "shiki",
-        "@takumi-rs/core"
-      ]
+      "ignoreIssues": {
+        "src/components/country-picker.tsx": ["exports"],
+        "src/components/sentiment-filter.tsx": ["exports"],
+        "src/lib/api/schemas/analytics.ts": ["exports"],
+        "src/lib/api/schemas/mentions.ts": ["exports"],
+        "src/lib/api/schemas/opportunities.ts": ["exports"],
+        "src/lib/api/schemas/reports.ts": ["exports"],
+        "src/lib/api/schemas/runs.ts": ["exports"],
+        "src/lib/api/schemas/snapshots.ts": ["exports"]
+      }
     },
     "apps/cli": {
       "ignoreDependencies": [
@@ -77,7 +80,10 @@
       ],
       "ignoreBinaries": [
         "script"
-      ]
+      ],
+      "ignoreIssues": {
+        "fixtures.ts": ["duplicates"]
+      }
     }
   }
 }

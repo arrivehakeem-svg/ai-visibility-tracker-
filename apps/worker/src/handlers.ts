@@ -20,7 +20,6 @@ import {
 import { type RollupCatchUpData, rollupCatchUpJob } from "./jobs/rollup-catch-up";
 import { MAINTENANCE_CRON, type ScheduleMaintenanceData, scheduleMaintenanceJob } from "./jobs/schedule-maintenance";
 import { type SuggestPromptsData, type SuggestPromptsResult, suggestPromptsJob } from "./jobs/suggest-prompts";
-import { type SyncAuth0MembershipsData, syncAuth0MembershipsJob } from "./jobs/sync-auth0-memberships";
 import { mentionAnalyzer } from "./mention-judge";
 import { JOB_SAMPLE_RATE_ATTRIBUTE, JOB_SPAN_OP, JOB_TRACE_RATE } from "./tracing";
 
@@ -143,15 +142,6 @@ export async function registerHandlers(boss: PgBoss): Promise<void> {
 		withSentry(REQUEST_REPROCESSES_QUEUE, requestReprocessesJob, { sampleRate: JOB_TRACE_RATE.cron }),
 	);
 	console.log(`Registered handler: ${REQUEST_REPROCESSES_QUEUE}`);
-
-	if (process.env.DEPLOYMENT_MODE === "whitelabel") {
-		await boss.work<SyncAuth0MembershipsData>(
-			"sync-auth0-memberships",
-			{ localConcurrency: 1 },
-			withSentry("sync-auth0-memberships", syncAuth0MembershipsJob, { sampleRate: JOB_TRACE_RATE.cron }),
-		);
-		console.log("Registered handler: sync-auth0-memberships");
-	}
 
 	await boss.work<RefreshRollupsData>(
 		REFRESH_ROLLUPS_QUEUE,

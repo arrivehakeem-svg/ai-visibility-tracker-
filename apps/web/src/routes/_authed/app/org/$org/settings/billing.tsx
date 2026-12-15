@@ -1,4 +1,4 @@
-import { IconArrowUpRight, IconChevronDown, IconExternalLink } from "@tabler/icons-react";
+import { IconArrowUpRight, IconExternalLink } from "@tabler/icons-react";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import type { Entitlements } from "@workspace/config/entitlements";
 import {
@@ -15,13 +15,11 @@ import { Alert, AlertDescription, AlertTitle } from "@workspace/ui/components/al
 import { Badge } from "@workspace/ui/components/badge";
 import { Button, buttonVariants } from "@workspace/ui/components/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@workspace/ui/components/card";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@workspace/ui/components/collapsible";
 import { Input } from "@workspace/ui/components/input";
 import { Progress } from "@workspace/ui/components/progress";
 import { Spinner } from "@workspace/ui/components/spinner";
 import { cn } from "@workspace/ui/lib/utils";
 import { useState } from "react";
-import { PlanFeatureTable } from "@/components/plan-comparison";
 import { pageHead } from "@/lib/route-head";
 import { useWriteErrorMessage } from "@/lib/write-errors";
 import { m } from "@/paraglide/messages";
@@ -108,7 +106,7 @@ function BillingSettingsPage() {
 						isAdmin={isAdmin}
 						busy={busy}
 						onOpenPortal={openPortal}
-						onChoosePlan={() => router.navigate({ to: "/choose-plan", search: { org: state.organization.id } })}
+						onChoosePlan={() => {}}
 					/>
 					{meters && <UsagePanel state={state} />}
 				</div>
@@ -456,17 +454,6 @@ function PlanPicker({
 					/>
 				))}
 			</div>
-			<Collapsible>
-				<CollapsibleTrigger
-					className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "group -ml-2 text-muted-foreground")}
-				>
-					{m.compare_all_features()}
-					<IconChevronDown className="h-4 w-4 transition-transform group-data-[panel-open]:rotate-180" />
-				</CollapsibleTrigger>
-				<CollapsibleContent className="pt-2">
-					<PlanFeatureTable />
-				</CollapsibleContent>
-			</Collapsible>
 		</section>
 	);
 }

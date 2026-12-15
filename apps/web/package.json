@@ -48,7 +48,6 @@
 		"@workspace/lib": "workspace:*",
 		"@workspace/og": "workspace:*",
 		"@workspace/ui": "workspace:*",
-		"auth0": "catalog:",
 		"d3-shape": "3.2.1",
 		"drizzle-orm": "catalog:",
 		"html2canvas-pro": "^2.6.6",

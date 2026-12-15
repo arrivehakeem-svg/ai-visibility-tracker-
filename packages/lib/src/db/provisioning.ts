@@ -11,9 +11,9 @@ export async function countUsers(): Promise<number> {
 }
 
 const LOCAL_ORG = {
-	id: "default",
-	name: "Default",
-	slug: "default",
+	id: "tribun",
+	name: "Tribun",
+	slug: "tribun",
 } as const;
 
 export async function provisionLocalOrg(input: { userId: string }): Promise<{ orgId: string }> {
@@ -35,6 +35,32 @@ export async function provisionLocalOrg(input: { userId: string }): Promise<{ or
 	});
 
 	return { orgId: LOCAL_ORG.id };
+}
+
+/**
+ * Adds a user as a non-admin member of the single local org, once it already
+ * exists (see provisionLocalOrg for the first user, who creates it instead).
+ * "member" maps to memberRole in auth/permissions.ts: brand read/create/update
+ * and report generation, but not org administration.
+ */
+export async function joinLocalOrg(input: { userId: string }): Promise<{ orgId: string }> {
+	await db.insert(member).values({
+		id: crypto.randomUUID(),
+		organizationId: LOCAL_ORG.id,
+		userId: input.userId,
+		role: "member",
+		createdAt: new Date(),
+	});
+	return { orgId: LOCAL_ORG.id };
+}
+
+export async function localOrgExists(): Promise<boolean> {
+	const [existing] = await db
+		.select({ id: organization.id })
+		.from(organization)
+		.where(eq(organization.id, LOCAL_ORG.id))
+		.limit(1);
+	return existing !== undefined;
 }
 
 export async function ensureOrganization(input: { id: string; name: string }, conn: DbConnection = db): Promise<void> {
