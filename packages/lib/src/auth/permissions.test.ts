@@ -4,7 +4,7 @@
  * removing and renaming — which reads as an invite button that never works.
  */
 import { describe, expect, it } from "vitest";
-import { memberRole, ownerRole } from "./permissions";
+import { memberRole, ownerRole, viewerRole } from "./permissions";
 
 const ORGANIZATION_ACTIONS = {
 	"invitation:create": { invitation: ["create"] },
@@ -26,6 +26,19 @@ describe("organization roles", () => {
 	it("leaves a member out of every one of them", () => {
 		for (const [action, permission] of Object.entries(ORGANIZATION_ACTIONS)) {
 			expect(memberRole.authorize(permission).success, action).toBe(false);
+		}
+	});
+
+	it("gives a viewer read-only access: brand read, and nothing that writes", () => {
+		expect(viewerRole.authorize({ brand: ["read"] }).success).toBe(true);
+		expect(viewerRole.authorize({ brand: ["create"] }).success).toBe(false);
+		expect(viewerRole.authorize({ brand: ["update"] }).success).toBe(false);
+		expect(viewerRole.authorize({ brand: ["delete"] }).success).toBe(false);
+		expect(viewerRole.authorize({ report: ["generate"] }).success).toBe(false);
+		expect(viewerRole.authorize({ apiKey: ["read"] }).success).toBe(false);
+		// Sama seperti member: tidak ada aksi organisasi yang mengubah apa pun.
+		for (const [action, permission] of Object.entries(ORGANIZATION_ACTIONS)) {
+			expect(viewerRole.authorize(permission).success, action).toBe(false);
 		}
 	});
 

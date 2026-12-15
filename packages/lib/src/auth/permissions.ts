@@ -46,3 +46,14 @@ export const memberRole = ac.newRole({
 	report: ["generate"],
 	apiKey: ["read"],
 });
+
+/** Read-only organization role (keputusan Fase 0):
+ *  boleh melihat brand/laporan, tidak boleh menulis, me-generate report,
+ *  atau memegang apiKey. Dibangun dari pernyataan member bawaan plugin
+ *  (yang memang kosong selain `ac: read`) agar endpoint organisasi tetap
+ *  berperilaku seperti member yang tidak bisa mengubah apa pun.
+ *  UI untuk mengundang/menetapkan role ini adalah pekerjaan Fase 1. */
+export const viewerRole = ac.newRole({
+	...memberAc.statements,
+	brand: ["read"],
+});
